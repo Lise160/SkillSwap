@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SkillSwap – Voor wat, hoort wat</title>
+  <meta name="description" content="SkillSwap: ruil diensten met mensen in je buurt, zonder geld.">
+  <meta name="theme-color" content="#F4EFE6">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <aside class="side-info" aria-hidden="true">
+    <div class="side-logo"><svg width="44" height="44" viewBox="0 0 64 64"><path d="M45 15C39 8 19 8 19 21c0 8 9 10 13 11" fill="none" stroke="#163D2E" stroke-width="8" stroke-linecap="round"/><path d="M51 9l-1 12-11-4z" fill="#163D2E"/><path d="M32 32c5 1.5 13 4 13 11 0 13-20 14-26 6" fill="none" stroke="#6E9B78" stroke-width="8" stroke-linecap="round"/><path d="M13 55l1-12 11 4z" fill="#6E9B78"/></svg>
+      <span><b>Skill</b>swap</span></div>
+    <h2>Voor wat,<br><em>hoort wat.</em></h2>
+    <p>Ruil diensten met mensen in je buurt, zonder geld. Dit is een klikbaar prototype: alles wordt alleen in je eigen browser opgeslagen.</p>
+    <p class="side-small">Tip: open deze pagina op je telefoon en kies "Zet op beginscherm".</p>
+  </aside>
+
+  <main class="phone">
+    <div id="app"></div>
+    <div id="sheet"></div>
+    <div id="toast" aria-live="polite"></div>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
