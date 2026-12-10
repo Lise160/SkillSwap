@@ -1,13 +1,19 @@
 {
+  "id": "./",
   "name": "SkillSwap",
   "short_name": "SkillSwap",
   "description": "Voor wat, hoort wat. Ruil diensten met mensen in je buurt.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#F4EFE6",
-  "theme_color": "#163D2E",
+  "orientation": "portrait",
+  "background_color": "#163D2E",
+  "theme_color": "#F4EFE6",
   "lang": "nl",
+  "categories": ["lifestyle", "social"],
   "icons": [
-    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

@@ -12,7 +12,7 @@ Alle gegevens worden alleen in je eigen browser opgeslagen (localStorage). De ge
 
 - **Lokaal:** open `index.html` in je browser. Meer is niet nodig.
 - **Online via GitHub Pages:** ga in de repository naar *Settings → Pages*, kies bij *Source* de branch `main` en de map `/ (root)`. Na een minuutje staat de app op `https://<gebruikersnaam>.github.io/<repo-naam>/`.
-- **Op je telefoon:** open de link en kies "Zet op beginscherm". Dan werkt hij als een app.
+- **Op je telefoon:** open https://lise160.github.io/SkillSwap/ (of scan de QR-code die je op een laptop naast de app ziet) en tik op **"Installeer SkillSwap op je telefoon"**. De app laat dan zien welke knoppen je moet indrukken. Daarna staat SkillSwap met een eigen icoon op je beginscherm, opent hij schermvullend zonder adresbalk en werkt hij ook offline.
 
 ## Wat zit erin (gekoppeld aan het ondernemingsplan)
 
@@ -43,7 +43,8 @@ js/data.js            categorieën, wijken en voorbeeldgebruikers
 js/icons.js           iconen, logo en geïllustreerde avatars
 js/app.js             schermen, matching en alle logica
 assets/               app-icoon en screenshot
-manifest.webmanifest  zodat je hem op je beginscherm kunt zetten
+manifest.webmanifest  app-naam, icoon en kleuren voor installatie op je telefoon
+sw.js                 service worker: maakt de app installeerbaar en offline bruikbaar
 ```
 
 ## Vormgeving

@@ -65,6 +65,17 @@
     return state.swaps.filter((s) => s.status !== 'geannuleerd' && new Date(s.created).getFullYear() === y).length;
   }
 
+  /* ---------------- installeren als app ---------------- */
+  let installPrompt = null;
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isIOSSafari = () => isIOS() && !/crios|fxios|edgios|gsa|instagram|fban|fbav/i.test(navigator.userAgent);
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
+  window.addEventListener('appinstalled', () => { installPrompt = null; toast('SkillSwap staat op je beginscherm!'); });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+
   /* ---------------- matching ---------------- */
   // Koppelen op basis van vier criteria uit het document:
   // vaardigheden, behoeften, woonregio en de tijd/moeite die een dienst kost.
@@ -184,7 +195,7 @@
       </div>
       <div class="welcome-cta">
         <a class="btn lime big" href="#/onboarding/0">Aan de slag</a>
-        <p class="tiny">Start in Arnhem en omgeving</p>
+        ${isStandalone() ? '<p class="tiny">Start in Arnhem en omgeving</p>' : `<button class="install-link" data-action="install">${icon('upload', 16)} Installeer SkillSwap op je telefoon</button>`}
       </div>
     </div>`;
   }
@@ -665,6 +676,7 @@
 
         <div class="section-title"><h2>Hulp &amp; veiligheid</h2></div>
         <div class="list menu">
+          ${isStandalone() ? '' : `<button class="li" data-action="install">${icon('upload', 18)}<div class="li-main"><b>Installeer als app</b><span>Zet SkillSwap op je beginscherm</span></div>${icon('arrow', 16)}</button>`}
           <button class="li" data-action="support">${icon('headset', 18)}<div class="li-main"><b>Klantenservice</b><span>Klacht, probleem of idee? Wij helpen je.</span></div>${icon('arrow', 16)}</button>
           <a class="li" href="https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/inkomsten-uit-overig-werk" target="_blank" rel="noopener">${icon('euro', 18)}<div class="li-main"><b>Belasting &amp; bijverdiensten</b><span>Wat moet je opgeven?</span></div>${icon('arrow', 16)}</a>
           <button class="li" data-action="terms">${icon('doc', 18)}<div class="li-main"><b>Gebruiksvoorwaarden</b><span>Afspraken voor eerlijk ruilen</span></div>${icon('arrow', 16)}</button>
@@ -773,6 +785,31 @@
     `);
   }
 
+  function installSheet() {
+    const step = (n, html) => `<div class="step"><span class="step-n">${n}</span><div>${html}</div></div>`;
+    let body;
+    if (isIOS() && !isIOSSafari()) {
+      body = `<p class="sub">Op een iPhone kan dit alleen via <b>Safari</b>. Kopieer de link en open hem in Safari.</p>
+        <button class="btn dark big" data-action="copy-link">Kopieer link</button>`;
+    } else if (isIOS()) {
+      body = `<p class="sub">In drie tikken staat SkillSwap als app op je beginscherm.</p>
+        ${step(1, `Tik onderin op <span class="kbd">${icon('upload', 15)} Deel</span>`)}
+        ${step(2, 'Scrol omlaag en kies <b>Zet op beginscherm</b>')}
+        ${step(3, 'Tik rechtsboven op <b>Voeg toe</b>')}
+        <div class="install-arrow">${icon('down', 26)}</div>`;
+    } else {
+      body = `<p class="sub">In twee tikken staat SkillSwap als app op je beginscherm.</p>
+        ${step(1, `Tik rechtsboven op <span class="kbd">⋮</span>`)}
+        ${step(2, 'Kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>')}`;
+    }
+    openSheet(`
+      <div class="install-head"><img src="assets/icon-192.png" alt="" width="64" height="64"><div><b>SkillSwap</b><span>Voor wat, hoort wat</span></div></div>
+      <h2 class="sheet-title">Installeer de app</h2>
+      ${body}
+      <p class="hint">${icon('info', 13)} Daarna open je SkillSwap met het icoontje, schermvullend en ook zonder internet.</p>
+      <div class="sheet-actions"><button class="btn ghost" data-action="close-sheet">Sluiten</button></div>`);
+  }
+
   function infoSheet(title, html) {
     openSheet(`<h2 class="sheet-title">${title}</h2>${html}<div class="sheet-actions"><button class="btn dark" data-action="close-sheet">Sluiten</button></div>`);
   }
@@ -865,6 +902,17 @@
     'reset-filters': () => { state.filters = freshState().filters; save(); closeSheet(); rerender(); },
     'city': () => toast('SkillSwap start in Arnhem. Andere steden volgen zodra hier genoeg ruilers zijn!'),
     'close-sheet': () => closeSheet(),
+    'install': async () => {
+      if (installPrompt) {
+        installPrompt.prompt();
+        const { outcome } = await installPrompt.userChoice;
+        installPrompt = null;
+        if (outcome === 'accepted') toast('SkillSwap wordt geïnstalleerd…');
+      } else installSheet();
+    },
+    'copy-link': async () => {
+      try { await navigator.clipboard.writeText(location.href.split('#')[0]); toast('Link gekopieerd. Plak hem in Safari.'); } catch (e) { toast(location.href.split('#')[0]); }
+    },
     'open-report': (el) => reportSheet(el.dataset.id),
     'send-report': () => { closeSheet(); toast('Bedankt! We bekijken je melding binnen 24 uur.'); },
     'p-get': (el) => { proposal.get = el.dataset.v; rerender(); },
