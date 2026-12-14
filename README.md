@@ -22,9 +22,11 @@ Alle gegevens worden alleen in je eigen browser opgeslagen (localStorage). De ge
 | Matching op vaardigheden, behoeften, woonregio en tijd/moeite | "Het matchingsalgoritme" (vier criteria) |
 | **Ruilkring**: jij helpt A, A helpt B, B helpt jou | Ruilkringen (ecologische analyse) |
 | Tijd & moeite-meter bij een ruilvoorstel ("eerlijke ruil") | Vraag: hoe staan geruilde diensten eerlijk tegenover elkaar? |
-| "Fietsafstand"-label en sorteren op Dichtbij | Ecologisch: kleine zoekradius = milieuwinst |
+| "Loopafstand" (tot 3 km) en "Fietsafstand" (tot 8 km), sorteren op Dichtbij | Ecologisch: kleine zoekradius = milieuwinst |
 | Filters: dienst, minimale score, afstand, gecheckt, opleiding | Fysiek product (filteren) |
-| Skills laten checken (vinkje) + beoordelingen na elke ruil | Vertrouwen (sociaal-cultureel), uitgebreid product |
+| Skills laten checken (vinkje, met uitleg wat er gecheckt is) + beoordelingen na elke ruil |
+| 42 diensten in 8 groepen, 12 voorbeeldgebruikers | Breed aanbod voor de doelgroep |
+| Chat waarin voorbeeldgebruikers onderhandelen bij een scheve ruil of een andere dag voorstellen | Eerlijke ruil (tijd en moeite) | Vertrouwen (sociaal-cultureel), uitgebreid product |
 | Melden van een profiel, klantenservice | Digital Services Act, herhalingsaankopen via vertrouwen |
 | Belasting-waarschuwing bij aanmelden + link naar Belastingdienst | Politiek-juridisch |
 | Jaarlimiet van 25 ruilen met waarschuwing | Politiek-juridisch (niet ongemerkt ondernemer worden) |

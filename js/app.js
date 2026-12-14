@@ -4,7 +4,8 @@
 
   const STORE_KEY = 'skillswap-v1';
   const YEAR_LIMIT = 25;          // max. aantal ruilen per jaar (zie politiek-juridische analyse)
-  const BIKE_KM = 3;              // tot deze afstand tonen we "fietsafstand"
+  const WALK_KM = 3;              // tot deze afstand tonen we "loopafstand"
+  const BIKE_KM = 8;              // tot deze afstand tonen we "fietsafstand"
   const HOUR_VALUE = 30;          // geschatte waarde van een uur dienst in euro's
   const PRICE = { maand: 3.99, jaar: 39.99 };
 
@@ -28,6 +29,8 @@
       boosts: 0,
       boostUntil: null,
       received: [],
+      neg: {},       // lopende onderhandelingen per gebruiker
+      agreed: {},    // in de chat al afgesproken extra's
     };
   }
   function load() {
@@ -49,6 +52,13 @@
   const fmtTime = (iso) => new Date(iso).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
   const daysFrom = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(12, 0, 0, 0); return d.toISOString(); };
   const euro = (n) => '€ ' + nl(n, 2);
+
+  // Loopafstand (tot 3 km) of fietsafstand (tot 8 km)
+  function distLabel(km) {
+    if (km <= WALK_KM) return { label: 'Loopafstand', ic: 'walk' };
+    if (km <= BIKE_KM) return { label: 'Fietsafstand', ic: 'fiets' };
+    return null;
+  }
 
   function dist(a, b) {
     const pa = WIJKEN[a] || [0, 0], pb = WIJKEN[b] || [0, 0];
@@ -84,11 +94,11 @@
     const give = me.offers.filter((s) => u.wants.includes(s));   // wat ik kan geven dat zij zoeken
     const get = u.offers.filter((s) => me.wants.includes(s));    // wat zij bieden dat ik zoek
     const km = dist(me.wijk, u.wijk);
-    let score = 20;
+    let score = 10;   // startpunten (was 20; omlaag omdat reviews nu meer punten geven)
     if (get.length) score += 35 + Math.min(get.length - 1, 2) * 4;
     if (give.length) score += 25 + Math.min(give.length - 1, 2) * 3;
     score += Math.max(0, 12 - km * 2);
-    score += (u.rating - 4.5) * 10;
+    score += (u.rating - 3.5) * 10;   // vanaf 3,5 ster krijg je punten erbij
     if (give.length && get.length) {
       const diff = Math.abs(cat(give[0]).effort - cat(get[0]).effort);
       score -= diff * 2;
@@ -171,6 +181,14 @@
   const chip = (label, { active = false, action = '', attrs = '', ic = '' } = {}) =>
     `<button class="chip ${active ? 'active' : ''}" ${action ? `data-action="${action}"` : ''} ${attrs}>${ic ? icon(ic, 14) : ''}${esc(label)}</button>`;
 
+  // Toont diensten per groep (Huis & tuin, Zorg & gezin, ...)
+  function groupedChips(keys, render) {
+    return Object.keys(GROUPS).map((g) => {
+      const ks = keys.filter((k) => cat(k).group === g);
+      return ks.length ? `<p class="group-label">${esc(GROUPS[g])}</p><div class="chips wrap">${ks.map(render).join('')}</div>` : '';
+    }).join('');
+  }
+
   const skillChip = (k, extra = '') => `<span class="tag" style="--c:${cat(k).color}">${icon(k, 13)}${esc(cat(k).label)}${extra}</span>`;
 
   function stars(n, size = 14) {
@@ -223,14 +241,14 @@
       body = `
         <h1 class="h1">${esc(d.name || 'Hoi')}, <em>wat kun jij?</em></h1>
         <p class="sub">Kies de skills die je aan anderen wilt aanbieden. Je mag ook beginner zijn, oefenen mag!</p>
-        <div class="chips wrap">${allCats.map((k) => chip(cat(k).label, { active: d.offers.includes(k), action: 'toggle-draft', attrs: `data-list="offers" data-v="${k}"`, ic: k })).join('')}</div>`;
+        ${groupedChips(allCats, (k) => chip(cat(k).label, { active: d.offers.includes(k), action: 'toggle-draft', attrs: `data-list="offers" data-v="${k}"`, ic: k }))}`;
     }
     if (step === 2) {
       canNext = d.wants.length > 0;
       body = `
         <h1 class="h1">Waar zoek jij <em>hulp bij?</em></h1>
         <p class="sub">Hierop zoeken we de beste ruilpartners in je buurt.</p>
-        <div class="chips wrap">${allCats.filter((k) => !d.offers.includes(k)).map((k) => chip(cat(k).label, { active: d.wants.includes(k), action: 'toggle-draft', attrs: `data-list="wants" data-v="${k}"`, ic: k })).join('')}</div>`;
+        ${groupedChips(allCats.filter((k) => !d.offers.includes(k)), (k) => chip(cat(k).label, { active: d.wants.includes(k), action: 'toggle-draft', attrs: `data-list="wants" data-v="${k}"`, ic: k }))}`;
     }
     if (step === 3) {
       canNext = d.agree;
@@ -239,7 +257,7 @@
         <div class="card soft" style="--c:#F9D3E3">
           <div class="card-ic">${icon('euro', 20)}</div>
           <div><b>Ruilen is ook verdienen</b><p>Er bestaat geen belastingvrij bedrag voor bijverdiensten. Verdien je ergens iets mee, geef het dan op bij de Belastingdienst.</p>
-          <a class="link" href="https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/inkomsten-uit-overig-werk" target="_blank" rel="noopener">Lees meer bij de Belastingdienst ${icon('arrow', 12)}</a></div>
+          <a class="link" href="https://www.belastingdienst.nl/" target="_blank" rel="noopener">Ga naar belastingdienst.nl ${icon('arrow', 12)}</a><p class="tiny-note">Zoek daar op ‘inkomsten uit overig werk’.</p></div>
         </div>
         <div class="card soft" style="--c:#F6DF85">
           <div class="card-ic">${icon('calendar', 20)}</div>
@@ -291,7 +309,7 @@
           ${m.get.length ? `<span class="deal"><small>Jij krijgt</small>${esc(cat(m.get[0]).label)}</span>` : ''}
           ${m.give.length ? `<span class="deal"><small>Jij geeft</small>${esc(cat(m.give[0]).label)}</span>` : m.circle ? `<span class="deal ring">${icon('circle3', 13)} Ruilkring</span>` : ''}
         </div>
-        ${m.km <= BIKE_KM ? `<span class="bike">${icon('fiets', 14)} Fietsafstand</span>` : ''}
+        ${distLabel(m.km) ? `<span class="bike">${icon(distLabel(m.km).ic, 14)} ${distLabel(m.km).label}</span>` : ''}
         <span class="btn butter sm mc-cta">Bekijk <span class="cta-dot">${icon('arrow', 12)}</span></span>
       </a>
     </article>`;
@@ -339,6 +357,7 @@
         </div>` : ''}
 
         <div class="section-title"><h2>${state.homeTab === 'dichtbij' ? 'Dichtbij jou' : state.homeTab === 'top' ? 'Best beoordeeld' : 'Matches voor jou'}</h2><span class="muted">${list.length} mensen</span></div>
+        ${list.length ? `<button class="check-explain" data-action="about-check"><span class="vf">${icon('check', 11)}</span> = skill gecheckt door SkillSwap. Wat houdt dat in?</button>` : ''}
         ${list.length ? list.map((x, i) => matchCard(x, i === 0)).join('') : `
           <div class="empty">${icon('search', 36)}<p>Geen matches met deze filters.</p><button class="btn dark sm" data-action="reset-filters">Wis filters</button></div>`}
       </div>
@@ -364,14 +383,14 @@
         </div>
 
         <div class="name-row">
-          <h1 class="bigname">${esc(u.name)}</h1>
+          <h1 class="bigname">${esc(u.name)}${u.verified.length ? ` <button class="vf big" data-action="about-check" data-id="${u.id}" aria-label="Wat betekent het vinkje?">${icon('check', 14)}</button>` : ''}</h1>
           <div class="rating">${stars(u.rating)}<span>${nl(u.rating)} · ${u.reviewCount} ruilen</span></div>
         </div>
         <div class="chips wrap">
           <span class="tag plain">${u.age} jaar</span>
           <span class="tag plain">Lid sinds ${u.since}</span>
           ${u.education ? `<span class="tag plain">${icon('bijles', 13)} ${esc(u.education)}</span>` : ''}
-          ${m.km <= BIKE_KM ? `<span class="tag plain">${icon('fiets', 13)} Fietsafstand</span>` : ''}
+          ${distLabel(m.km) ? `<span class="tag plain">${icon(distLabel(m.km).ic, 13)} ${distLabel(m.km).label}</span>` : ''}
         </div>
 
         <div class="match-strip">
@@ -386,9 +405,10 @@
         <h3 class="h3">Biedt aan</h3>
         <div class="list">
           ${u.offers.map((k) => `<div class="li"><span class="li-ic" style="--c:${cat(k).color}">${icon(k, 18)}</span>
-            <div class="li-main"><b>${esc(cat(k).label)}</b><span>± ${nl(cat(k).effort)} uur per keer</span></div>
-            ${u.verified.includes(k) ? `<span class="verified">${icon('shield', 14)} Gecheckt</span>` : `<span class="muted sm">Niet gecheckt</span>`}</div>`).join('')}
+            <div class="li-main"><b>${esc(cat(k).label)}</b><span>± ${nl(cat(k).effort)} uur per keer</span>${u.verified.includes(k) && u.proof && u.proof[k] ? `<span class="proof">${icon('check', 11)} ${esc(u.proof[k])}</span>` : ''}</div>
+            ${u.verified.includes(k) ? `<button class="verified" data-action="about-check" data-id="${u.id}">${icon('shield', 14)} Gecheckt</button>` : `<span class="muted sm">Niet gecheckt</span>`}</div>`).join('')}
         </div>
+        <button class="check-explain" data-action="about-check" data-id="${u.id}">${icon('info', 14)} Wat betekent ‘gecheckt’?</button>
 
         <h3 class="h3">Zoekt</h3>
         <div class="chips wrap">${u.wants.map((k) => skillChip(k, state.me.offers.includes(k) ? ` <span class="vf you">jij!</span>` : '')).join('')}</div>
@@ -399,7 +419,7 @@
           <div class="cc-row">${avatar({ name: state.me.name, avatar: myAvatar() }, 34)}<span>Jij helpt <b>${esc(via.name)}</b> met ${esc(cat(m.circle.iGive).label.toLowerCase())}</span></div>
           <div class="cc-row">${avatar(via, 34)}<span>${esc(via.name)} helpt <b>${esc(u.name)}</b> met ${esc(cat(m.circle.vGives).label.toLowerCase())}</span></div>
           <div class="cc-row">${avatar(u, 34)}<span>${esc(u.name)} helpt <b>jou</b> met ${esc(cat(m.circle.get).label.toLowerCase())}</span></div>
-          <p class="hint">${icon('tuin', 13)} Tip: een kring betekent meer reizen. Kies bij voorkeur mensen op fietsafstand.</p>
+          <p class="hint">${icon('tuin', 13)} Tip: een kring betekent meer reizen. Kies bij voorkeur mensen op loop- of fietsafstand.</p>
         </div>` : ''}
 
         <h3 class="h3">Beoordelingen</h3>
@@ -498,8 +518,8 @@
           const via = s.viaId ? userById(s.viaId) : null;
           return `<div class="todo-item">
             <div class="todo-main">
-              ${statusTag(s.status)}
-              <p><b>${esc(cat(s.get).label)}</b> van ${esc(u.name)}<br><span class="muted">in ruil voor ${esc(cat(s.give).label.toLowerCase())}${via ? ` (via ${esc(via.name)})` : ''}</span></p>
+              ${s.neg ? `<a href="#/chat/${s.userId}" class="status" style="--c:#F6DF85">Onderhandelen ${icon('arrow', 11)}</a>` : statusTag(s.status)}
+              <p><b>${esc(cat(s.get).label)}</b> van ${esc(u.name)}<br><span class="muted">in ruil voor ${esc(cat(s.give).label.toLowerCase())}${s.extra ? (s.extra === s.give ? ' (2×)' : ` + ${esc(cat(s.extra).label.toLowerCase())}`) : ''}${via ? ` (via ${esc(via.name)})` : ''}</span></p>
               <span class="muted sm">${icon('calendar', 12)} ${fmtDate(s.date)}${s.rating ? ` · ${stars(s.rating, 11)}` : ''}</span>
             </div>
             ${s.status === 'gepland' ? `<button class="todo-check" data-action="complete" data-id="${s.id}" aria-label="Afronden">${icon('check', 20)}</button>` : ''}
@@ -548,13 +568,17 @@
       <div class="pad chat-body">
         <p class="safety">${icon('shield', 14)} Spreek de eerste keer af op een openbare plek of met iemand erbij. Deel nooit je bankgegevens.</p>
         ${msgs.map((msg) => `<div class="bubble ${msg.from === 'me' ? 'me' : ''}">${esc(msg.text)}<small>${fmtTime(msg.t)}</small></div>`).join('')}
+        ${typing[u.id] ? `<div class="bubble typing"><span></span><span></span><span></span></div>` : ''}
       </div>
       <div class="spacer"></div>
     </div>
+    <div class="composer-wrap">
+    <div class="quick">${quickReplies(u.id).map((q) => `<button type="button" class="chip" data-action="quick-reply" data-id="${u.id}" data-v="${esc(q)}">${esc(q)}</button>`).join('')}</div>
     <form class="composer" data-form="chat" data-id="${u.id}">
       <input type="text" name="msg" placeholder="Typ een bericht…" autocomplete="off" maxlength="400">
       <button class="round dark" aria-label="Verstuur">${icon('send', 18)}</button>
-    </form>`;
+    </form>
+    </div>`;
   }
 
   function myAvatar() {
@@ -678,7 +702,7 @@
         <div class="list menu">
           ${isStandalone() ? '' : `<button class="li" data-action="install">${icon('upload', 18)}<div class="li-main"><b>Installeer als app</b><span>Zet SkillSwap op je beginscherm</span></div>${icon('arrow', 16)}</button>`}
           <button class="li" data-action="support">${icon('headset', 18)}<div class="li-main"><b>Klantenservice</b><span>Klacht, probleem of idee? Wij helpen je.</span></div>${icon('arrow', 16)}</button>
-          <a class="li" href="https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/inkomsten-uit-overig-werk" target="_blank" rel="noopener">${icon('euro', 18)}<div class="li-main"><b>Belasting &amp; bijverdiensten</b><span>Wat moet je opgeven?</span></div>${icon('arrow', 16)}</a>
+          <a class="li" href="https://www.belastingdienst.nl/" target="_blank" rel="noopener">${icon('euro', 18)}<div class="li-main"><b>Belasting &amp; bijverdiensten</b><span>Wat moet je opgeven?</span></div>${icon('arrow', 16)}</a>
           <button class="li" data-action="terms">${icon('doc', 18)}<div class="li-main"><b>Gebruiksvoorwaarden</b><span>Afspraken voor eerlijk ruilen</span></div>${icon('arrow', 16)}</button>
           <button class="li" data-action="reset">${icon('refresh', 18)}<div class="li-main"><b>Demo opnieuw starten</b><span>Wist alle gegevens in deze browser</span></div>${icon('arrow', 16)}</button>
         </div>
@@ -713,7 +737,7 @@
     openSheet(`
       <h2 class="sheet-title">Filters</h2>
       <p class="label">Welke dienst zoek je?</p>
-      <div class="chips wrap">${chip('Alles', { active: !f.cat, action: 'f-cat', attrs: 'data-v=""' })}${Object.keys(CATEGORIES).map((k) => chip(cat(k).label, { active: f.cat === k, action: 'f-cat', attrs: `data-v="${k}"`, ic: k })).join('')}</div>
+      <div class="chips wrap">${chip('Alles', { active: !f.cat, action: 'f-cat', attrs: 'data-v=""' })}</div>${groupedChips(Object.keys(CATEGORIES), (k) => chip(cat(k).label, { active: f.cat === k, action: 'f-cat', attrs: `data-v="${k}"`, ic: k }))}
       <p class="label">Minimale score <b id="minR">${f.minRating ? nl(f.minRating) + '+' : 'alles'}</b></p>
       <input type="range" min="0" max="5" step="0.5" value="${f.minRating}" data-model="filters.minRating" data-out="minR">
       <p class="label">Maximale afstand <b id="maxK">${f.maxKm} km</b></p>
@@ -757,15 +781,34 @@
     `);
   }
 
+  // Uitleg over het vinkje, met wat er bij deze persoon gecheckt is
+  function checkSheet(u) {
+    const checked = u ? u.verified : [];
+    openSheet(`
+      <h2 class="sheet-title"><span class="vf big">${icon('check', 14)}</span> Wat betekent het vinkje?</h2>
+      <p class="sub">Een skill met een vinkje is <b>gecheckt door SkillSwap</b>. Zo weet je dat iemand echt kan wat hij of zij aanbiedt.</p>
+      <div class="list">
+        <div class="li">${icon('upload', 18)}<div class="li-main"><b>1. Bewijs uploaden</b><span>Een diploma, certificaat, verklaring van een werkgever of foto's van eerder werk.</span></div></div>
+        <div class="li">${icon('search', 18)}<div class="li-main"><b>2. Controle door SkillSwap</b><span>Ons team bekijkt het bewijs binnen 2 werkdagen.</span></div></div>
+        <div class="li">${icon('shield', 18)}<div class="li-main"><b>3. Vinkje erbij</b><span>Bij oppassen en zorg vragen we ook een VOG (Verklaring Omtrent het Gedrag).</span></div></div>
+      </div>
+      ${checked.length ? `
+      <p class="label">Gecheckt bij ${esc(u.name)}</p>
+      <div class="list">${checked.map((k) => `<div class="li"><span class="li-ic" style="--c:${cat(k).color}">${icon(k, 18)}</span><div class="li-main"><b>${esc(cat(k).label)}</b><span>${esc((u.proof && u.proof[k]) || 'Bewijs gecontroleerd')}</span></div><span class="verified">${icon('check', 13)}</span></div>`).join('')}</div>` : ''}
+      <p class="hint">${icon('info', 13)} Geen vinkje? Dan kan iemand het nog steeds goed kunnen. Kijk dan naar de beoordelingen.</p>
+      <div class="sheet-actions"><button class="btn ghost" data-action="goto-profile">Mijn skills laten checken</button><button class="btn dark" data-action="close-sheet">Duidelijk</button></div>
+    `);
+  }
+
   function editSheet() {
     const me = state.me;
     const all = Object.keys(CATEGORIES);
     openSheet(`
       <h2 class="sheet-title">Bewerk je skills</h2>
       <p class="label">Ik bied aan</p>
-      <div class="chips wrap">${all.map((k) => chip(cat(k).label, { active: me.offers.includes(k), action: 'toggle-me', attrs: `data-list="offers" data-v="${k}"`, ic: k })).join('')}</div>
+      ${groupedChips(all, (k) => chip(cat(k).label, { active: me.offers.includes(k), action: 'toggle-me', attrs: `data-list="offers" data-v="${k}"`, ic: k }))}
       <p class="label">Ik zoek hulp bij</p>
-      <div class="chips wrap">${all.map((k) => chip(cat(k).label, { active: me.wants.includes(k), action: 'toggle-me', attrs: `data-list="wants" data-v="${k}"`, ic: k })).join('')}</div>
+      ${groupedChips(all, (k) => chip(cat(k).label, { active: me.wants.includes(k), action: 'toggle-me', attrs: `data-list="wants" data-v="${k}"`, ic: k }))}
       <div class="sheet-actions"><button class="btn dark" data-action="close-edit">Klaar</button></div>
     `);
   }
@@ -860,25 +903,199 @@
     save();
     toast(`Voorstel verstuurd naar ${u.name}`);
     location.hash = '#/swaps';
-    // Simulatie: de ander accepteert na een paar seconden.
-    setTimeout(() => {
-      const sw = state.swaps.find((x) => x.id === s.id);
-      if (!sw || sw.status !== 'voorgesteld') return;
-      sw.status = 'gepland';
-      addMsg(u.id, 'them', `Top, ik heb je voorstel geaccepteerd! Tot ${fmtDate(sw.date)} 😊`);
-      notify(`${u.name} heeft je ruilvoorstel geaccepteerd`, '#/swaps');
-      save();
-      toast(`${u.name} heeft je voorstel geaccepteerd!`);
-      rerender();
-    }, 3500);
+    // Simulatie: de ander reageert na een paar seconden (accepteren, onderhandelen of een andere dag voorstellen).
+    botTyping(u.id, 3200, () => botOnProposal(u, s));
   }
 
-  const replies = [
-    'Klinkt goed! Wanneer komt het jou uit?',
-    'Leuk! Ik woon vlakbij, dus dat is makkelijk 🚲',
-    'Prima, zullen we het via een ruilvoorstel vastleggen?',
-    'Dankjewel voor je bericht! Ik laat het je snel weten.',
-  ];
+  /* ---------------- nep-gebruikers in de chat ----------------
+     De voorbeeldgebruikers zijn geen echte mensen. Deze code laat ze
+     zo echt mogelijk reageren: ze beantwoorden vragen, stellen soms een
+     andere dag voor en onderhandelen als zij veel meer werk hebben. */
+  const AVAILABLE = {
+    nicolle: 'doordeweeks na mijn colleges, rond 16:00', tim: 'op zaterdag, doordeweeks werk ik in tuinen',
+    youssef: 'op maandag (dan is de winkel dicht) of in de avond', sanne: 'op woensdagmiddag en in het weekend',
+    lotte: 'elke dag behalve dinsdag', daan: 'na 18:00 of in het weekend', fatima: 'overdag, ik werk thuis',
+    bram: 'op vrijdag en zaterdag', emma: 'na 17:30 of op zondag', kees: 'overdag en in de avond, ik ben met pensioen',
+    mila: 'op donderdag en vrijdag', ahmed: 'in de ochtend, \'s middags geef ik les',
+  };
+  // Deze gebruikers hebben op de voorgestelde dag vaak geen tijd en vragen om een andere dag
+  const BUSY = ['tim', 'fatima', 'ahmed', 'emma'];
+  const EMO = ['😊', '👍', '🙌', '😄'];
+  const lc = (k) => cat(k).label.toLowerCase();
+  const hrs = (k) => `${nl(cat(k).effort, cat(k).effort % 1 ? 1 : 0)} uur`;
+  const typing = {};            // wie is er aan het typen (wordt niet opgeslagen)
+  const fallbackIdx = {};
+
+  function say(u, text) {
+    return u.emoji && !/[\u{1F300}-\u{1FAFF}]/u.test(text) ? `${text} ${EMO[text.length % EMO.length]}` : text;
+  }
+  function botTyping(id, ms, fn) {
+    typing[id] = true;
+    if (location.hash === `#/chat/${id}`) rerender(true);
+    setTimeout(() => {
+      typing[id] = false;
+      fn();
+      save();
+      if (location.hash === `#/chat/${id}`) rerender(true);
+      else { toast(`Nieuw bericht van ${userById(id).name}`); rerender(true); }
+    }, ms);
+  }
+  const openSwap = (id) => state.swaps.filter((x) => x.userId === id && ['voorgesteld', 'gepland'].includes(x.status)).at(-1);
+  // Wat zou deze persoon er graag nog bij willen? Iets anders wat ik kan, of anders hetzelfde nog een keer.
+  function pickExtra(u, swap) {
+    const other = state.me.offers.find((k) => u.wants.includes(k) && k !== swap.give);
+    return other || swap.give;
+  }
+  const extraText = (extra, swap) => (extra === swap.give ? `${lc(extra)} twee keer doen` : `ook ${lc(extra)} doen`);
+
+  function planSwap(u, sw, msg) {
+    sw.status = 'gepland'; sw.neg = false;
+    delete state.neg[u.id];
+    addMsg(u.id, 'them', say(u, msg));
+    notify(`${u.name} heeft jullie ruil ingepland`, '#/swaps');
+  }
+
+  // Reactie op een ruilvoorstel
+  function botOnProposal(u, sw) {
+    if (!sw || sw.status !== 'voorgesteld') return;
+    const gap = cat(sw.get).effort - cat(sw.give).effort;   // > 0: de ander heeft meer werk
+    const agreed = state.agreed[u.id];
+    if (agreed) {
+      sw.extra = agreed; delete state.agreed[u.id];
+      return planSwap(u, sw, `Top, precies zoals we hadden afgesproken! Tot ${fmtDate(sw.date)}`);
+    }
+    if (gap >= 1.5) {
+      const extra = pickExtra(u, sw);
+      sw.neg = true;
+      state.neg[u.id] = { stage: 'extra', swapId: sw.id, extra, tries: 0 };
+      addMsg(u.id, 'them', say(u, `Hoi ${state.me.name}! Leuk voorstel. Maar eerlijk is eerlijk: ${lc(sw.get)} kost mij zo'n ${hrs(sw.get)} en ${lc(sw.give)} ongeveer ${hrs(sw.give)}. Zou je ${extraText(extra, sw)}? Dan is het voor ons allebei eerlijk.`));
+      notify(`${u.name} wil onderhandelen over je voorstel`, `#/chat/${u.id}`);
+      return;
+    }
+    if (BUSY.includes(u.id) && !sw.moved) {
+      const day = Math.round((new Date(sw.date) - new Date()) / 864e5) + 2;
+      sw.neg = true;
+      state.neg[u.id] = { stage: 'day', swapId: sw.id, day };
+      addMsg(u.id, 'them', say(u, `Hoi! Ik wil graag ruilen, maar ${fmtDate(sw.date)} lukt mij helaas niet. Ik kan meestal ${AVAILABLE[u.id]}. Kan het ook op ${fmtDate(daysFrom(day))}?`));
+      notify(`${u.name} stelt een andere dag voor`, `#/chat/${u.id}`);
+      return;
+    }
+    if (gap <= -1.5) return planSwap(u, sw, `Wat aardig! Eigenlijk is dat meer werk voor jou dan voor mij. Ik heb je voorstel geaccepteerd, en ik neem iets lekkers mee. Tot ${fmtDate(sw.date)}!`);
+    planSwap(u, sw, `Top, ik heb je voorstel geaccepteerd! Tot ${fmtDate(sw.date)}`);
+  }
+
+  const YES = /\b(ja+|jep|yes|ok[eé]?|prima|akkoord|deal|goed|top|doen|afgesproken|past|zeker|natuurlijk|graag)\b/;
+  const NO = /\b(nee+|nope|liever niet|te ?veel|niet|anders|kan niet|geen)\b/;
+
+  // Antwoord op een chatbericht
+  function botReply(u, text) {
+    const t = text.toLowerCase();
+    const n = state.neg[u.id];
+    const sw = n ? state.swaps.find((x) => x.id === n.swapId) : null;
+
+    // 1. Er loopt een onderhandeling
+    if (n && n.stage === 'extra') {
+      const extraName = !n.extra ? '' : sw ? extraText(n.extra, sw) : `ook ${lc(n.extra)} doen`;
+      if (NO.test(t)) {
+        n.tries++;
+        if (n.tries === 1) {
+          const small = state.me.offers.find((k) => cat(k).effort <= 1 && k !== (sw && sw.give));
+          n.extra = small || null;
+          return small
+            ? `Hmm, dat snap ik. Wat als je er dan iets kleins bij doet, bijvoorbeeld ${lc(small)}? Dan wil ik het wel doen.`
+            : `Oké, ik wil je wel tegemoetkomen. Dan doen we het deze keer zo, maar de volgende keer doe jij iets extra's. Afgesproken?`;
+        }
+        if (sw) { sw.status = 'geannuleerd'; sw.neg = false; }
+        delete state.neg[u.id];
+        return `Dan laat ik het deze keer even schieten, sorry! Het wordt voor mij gewoon te veel werk. Misschien kunnen we iets anders ruilen dat meer in balans is?`;
+      }
+      if (YES.test(t)) {
+        if (!sw) { state.agreed[u.id] = n.extra; delete state.neg[u.id]; return `Super! Stuur je een ruilvoorstel via de knop op mijn profiel? Dan accepteer ik het meteen.`; }
+        sw.extra = n.extra; sw.status = 'gepland'; sw.neg = false;
+        delete state.neg[u.id];
+        notify(`${u.name} heeft jullie ruil ingepland`, '#/swaps');
+        return `Deal! Dan zie ik je ${fmtDate(sw.date)}. Ik heb het ingepland.`;
+      }
+      return n.extra ? `Dus wat denk je, wil je ${extraName}? Dan hebben we een deal.` : 'Dus deze keer zo, en de volgende keer doe jij iets extra\'s. Is dat goed?';
+    }
+    if (n && n.stage === 'day') {
+      if (NO.test(t)) {
+        if (sw) { sw.moved = true; sw.status = 'gepland'; sw.neg = false; }
+        delete state.neg[u.id];
+        notify(`${u.name} heeft jullie ruil ingepland`, '#/swaps');
+        return `Oké, ik ga mijn afspraak verzetten. Dan houden we gewoon ${sw ? fmtDate(sw.date) : 'de dag die jij voorstelde'}!`;
+      }
+      if (YES.test(t)) {
+        if (sw) { sw.date = daysFrom(n.day); sw.moved = true; sw.status = 'gepland'; sw.neg = false; }
+        delete state.neg[u.id];
+        notify(`${u.name} heeft jullie ruil ingepland`, '#/swaps');
+        return `Fijn, dan zie ik je op ${fmtDate(daysFrom(n.day))}!`;
+      }
+      return `Past ${fmtDate(daysFrom(n.day))} jou? Laat maar weten.`;
+    }
+
+    // 2. Gewone vragen
+    const cur = openSwap(u.id);
+    const mentioned = Object.keys(CATEGORIES).find((k) => t.includes(lc(k)) || (k.length > 2 && new RegExp(`\\b${k}\\b`).test(t)));
+    if (/geld|betal|euro|€|kost|prijs/.test(t)) return 'Bij SkillSwap betalen we niet met geld, we ruilen tijd. Daarom vind ik het wel fijn als het ongeveer evenveel werk is.';
+    if (/ervaring|diploma|kun je (dat|het) (wel|goed)|goed in|gecheckt|bewijs/.test(t)) {
+      const k = u.verified[0];
+      return k ? `Ja hoor! ${u.proof && u.proof[k] ? u.proof[k] + '. ' : ''}Mijn ${lc(k)} is ook gecheckt door SkillSwap, dat zie je aan het vinkje.`
+        : `Ik heb nog geen vinkje, maar wel ervaring: ${u.education || 'ik doe het al jaren'}. Kijk ook even naar mijn beoordelingen!`;
+    }
+    if (/waar|adres|locatie|bij jou|bij mij|afspreken/.test(t)) return `Zullen we de eerste keer afspreken op een openbare plek in ${u.wijk}? Daarna kan ik ook bij je langskomen.`;
+    if (/wanneer|welke dag|tijd|morgen|weekend|maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag|avond|middag|ochtend/.test(t)) {
+      return cur ? `We hadden ${fmtDate(cur.date)} afgesproken. Ik kan meestal ${AVAILABLE[u.id]}.` : `Ik kan meestal ${AVAILABLE[u.id]}. Wat past jou?`;
+    }
+    if (mentioned && !/ruil/.test(t)) {
+      if (u.offers.includes(mentioned)) return `${cat(mentioned).label}? Daar kan ik je zeker mee helpen. Het kost meestal zo'n ${hrs(mentioned)}.`;
+      if (u.wants.includes(mentioned)) return `Oh, ${lc(mentioned)} zoek ik juist! Kun jij dat? Dan kunnen we misschien ruilen.`;
+      return `${cat(mentioned).label} kan ik helaas niet. Maar misschien kan iemand anders in de app je helpen!`;
+    }
+    if (/ruil|deal|voorstel|samen|helpen/.test(t)) {
+      const get = u.offers.find((k) => state.me.wants.includes(k)) || u.offers[0];
+      const give = state.me.offers.find((k) => u.wants.includes(k));
+      if (!give) return `Ik zoek eigenlijk ${u.wants.slice(0, 2).map(lc).join(' of ')}. Misschien kunnen we een ruilkring maken met iemand anders?`;
+      const gap = cat(get).effort - cat(give).effort;
+      if (gap >= 1.5) {
+        const fake = { give };
+        const extra = pickExtra(u, fake);
+        state.neg[u.id] = { stage: 'extra', swapId: null, extra, tries: 0 };
+        return `Leuk! Ik kan je helpen met ${lc(get)}. Maar dat kost mij zo'n ${hrs(get)}, en ${lc(give)} ongeveer ${hrs(give)}. Zou je ${extraText(extra, fake)}?`;
+      }
+      return `Leuk! Ik help jou met ${lc(get)} en jij mij met ${lc(give)}? Stuur maar een ruilvoorstel via de knop op mijn profiel.`;
+    }
+    if (/^(hoi|hey|hallo|hi|hee|goedemorgen|goedemiddag|goedenavond|yo)\b/.test(t)) return `Hoi ${state.me.name}! Leuk dat je me een berichtje stuurt. Waar kan ik je mee helpen?`;
+    if (/bedankt|dank je|dankjewel|thanks|merci/.test(t)) return 'Graag gedaan! Ik vond het leuk.';
+    if (/tot (dan|straks|zaterdag|morgen)|doei|later/.test(t)) return 'Tot dan!';
+    const fb = [
+      'Dat klinkt goed! Zullen we het via een ruilvoorstel vastleggen?',
+      `Ik woon in ${u.wijk}, dus dat is lekker dichtbij.`,
+      'Goede vraag! Wat zou jij het fijnst vinden?',
+      'Leuk! Heb je verder nog vragen?',
+    ];
+    fallbackIdx[u.id] = ((fallbackIdx[u.id] ?? -1) + 1) % fb.length;
+    return fb[fallbackIdx[u.id]];
+  }
+
+  // Snelle antwoordknoppen onder de chat
+  function quickReplies(id) {
+    const n = state.neg[id];
+    if (n && n.stage === 'extra') {
+      const sw = state.swaps.find((x) => x.id === n.swapId) || { give: null };
+      const yes = n.extra ? (n.extra === sw.give ? 'Oké, ik doe het twee keer' : `Oké, ik doe ook ${lc(n.extra)}`) : 'Afgesproken!';
+      return [yes, 'Nee, dat vind ik te veel'];
+    }
+    if (n && n.stage === 'day') return ['Ja, die dag past', 'Nee, liever de oude dag'];
+    return ['Wanneer kun je?', 'Heb je hier ervaring mee?', 'Waar spreken we af?'];
+  }
+
+  function sendChat(id, text) {
+    addMsg(id, 'me', text); state.unread[id] = 0; save(); rerender(true);
+    const u = userById(id);
+    botTyping(id, 1200 + Math.min(1800, text.length * 25), () => addMsg(id, 'them', say(u, botReply(u, text))));
+  }
+
 
   const actions = {
     'set-wijk': (el) => { state.draft.wijk = el.dataset.v; save(); rerender(); },
@@ -897,11 +1114,14 @@
     'home-tab': (el) => { state.homeTab = el.dataset.v; save(); rerender(); },
     'quick-cat': (el) => { state.filters.cat = state.filters.cat === el.dataset.v ? null : el.dataset.v; save(); rerender(); },
     'open-filter': () => filterSheet(),
+    'quick-reply': (el) => { if (!typing[el.dataset.id]) sendChat(el.dataset.id, el.dataset.v); },
+    'about-check': (el) => checkSheet(el.dataset.id ? userById(el.dataset.id) : null),
     'f-cat': (el) => { state.filters.cat = el.dataset.v || null; save(); filterSheet(); },
     'apply-filters': () => { closeSheet(); save(); rerender(); },
     'reset-filters': () => { state.filters = freshState().filters; save(); closeSheet(); rerender(); },
     'city': () => toast('SkillSwap start in Arnhem. Andere steden volgen zodra hier genoeg ruilers zijn!'),
     'close-sheet': () => closeSheet(),
+    'goto-profile': () => { closeSheet(); location.hash = '#/profile'; },
     'install': async () => {
       if (installPrompt) {
         installPrompt.prompt();
@@ -1038,13 +1258,8 @@
     const input = form.querySelector('input');
     const text = input.value.trim();
     if (!text) return;
-    const id = form.dataset.id;
-    addMsg(id, 'me', text); save(); rerender();
-    setTimeout(() => {
-      addMsg(id, 'them', replies[Math.floor(Math.random() * replies.length)]);
-      save();
-      if (location.hash === `#/chat/${id}`) rerender(); else toast(`Nieuw bericht van ${userById(id).name}`);
-    }, 1600);
+    input.value = '';
+    sendChat(form.dataset.id, text);
   });
 
   /* ---------------- router ---------------- */

@@ -1,5 +1,5 @@
 /* SkillSwap service worker: zorgt dat de app installeerbaar is en offline werkt. */
-const CACHE = 'skillswap-v2';
+const CACHE = 'skillswap-v3';
 const FILES = [
   './', './index.html', './css/style.css', './js/data.js', './js/icons.js', './js/app.js',
   './manifest.webmanifest', './assets/icon-192.png', './assets/icon-512.png', './assets/icon-180.png',
