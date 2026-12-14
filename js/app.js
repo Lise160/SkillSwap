@@ -359,7 +359,6 @@
         </div>` : ''}
 
         <div class="section-title"><h2>${state.homeTab === 'dichtbij' ? 'Dichtbij jou' : state.homeTab === 'top' ? 'Best beoordeeld' : 'Matches voor jou'}</h2><span class="muted">${list.length} mensen</span></div>
-        ${list.length ? `<button class="check-explain" data-action="about-check"><span class="vf">${icon('check', 11)}</span> = skill gecheckt door SkillSwap. Wat houdt dat in?</button>` : ''}
         ${list.length ? list.map((x, i) => matchCard(x, i === 0)).join('') : `
           <div class="empty">${icon('search', 36)}<p>Geen matches met deze filters.</p><button class="btn dark sm" data-action="reset-filters">Wis filters</button></div>`}
         <a class="all-link" href="#/ontdek"><span>${icon('search', 18)}</span><div><b>Bekijk iedereen</b><small>${USERS.length} mensen in en rond Arnhem, ook als ze (nog) geen match zijn</small></div>${icon('arrow', 18)}</a>
@@ -745,6 +744,7 @@
         <div class="section-title"><h2>Hulp &amp; veiligheid</h2></div>
         <div class="list menu">
           ${isStandalone() ? '' : `<button class="li" data-action="install">${icon('upload', 18)}<div class="li-main"><b>Installeer als app</b><span>Zet SkillSwap op je beginscherm</span></div>${icon('arrow', 16)}</button>`}
+          <button class="li" data-action="about-check"><span class="vf">${icon('check', 11)}</span><div class="li-main"><b>Wat betekent het vinkje?</b><span>Skills die gecheckt zijn door SkillSwap</span></div>${icon('arrow', 16)}</button>
           <button class="li" data-action="support">${icon('headset', 18)}<div class="li-main"><b>Klantenservice</b><span>Klacht, probleem of idee? Wij helpen je.</span></div>${icon('arrow', 16)}</button>
           <a class="li" href="https://www.belastingdienst.nl/" target="_blank" rel="noopener">${icon('euro', 18)}<div class="li-main"><b>Belasting &amp; bijverdiensten</b><span>Wat moet je opgeven?</span></div>${icon('arrow', 16)}</a>
           <button class="li" data-action="terms">${icon('doc', 18)}<div class="li-main"><b>Gebruiksvoorwaarden</b><span>Afspraken voor eerlijk ruilen</span></div>${icon('arrow', 16)}</button>
