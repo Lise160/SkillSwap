@@ -136,11 +136,12 @@ function avatar(u, size = 48, bare = false) {
 }
 
 /* Logo: S van twee pijlen (naar het SkillSwap-logo uit het document). */
-function logoMark(size = 40, dark = '#163D2E', light = '#6E9B78') {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
-    <path d="M45 15C39 8 19 8 19 21c0 8 9 10 13 11" fill="none" stroke="${dark}" stroke-width="8" stroke-linecap="round"/>
-    <path d="M51 9l-1 12-11-4z" fill="${dark}"/>
-    <path d="M32 32c5 1.5 13 4 13 11 0 13-20 14-26 6" fill="none" stroke="${light}" stroke-width="8" stroke-linecap="round"/>
-    <path d="M13 55l1-12 11 4z" fill="${light}"/>
+// Logo: twee buren die samen een S vormen (de een geeft, de ander krijgt iets terug)
+function logoMark(size = 40, a = '#163D2E', b = '#6E9B78') {
+  return `<svg width="${size}" height="${size}" viewBox="11 11 78 78" aria-hidden="true">
+    <path d="M63 30C55 22 32 23 32 38c0 10 10 12 18 12" fill="none" stroke="${a}" stroke-width="13" stroke-linecap="round"/>
+    <circle cx="78" cy="21" r="7.5" fill="${a}"/>
+    <path d="M37 70c8 8 31 7 31-8 0-10-10-12-18-12" fill="none" stroke="${b}" stroke-width="13" stroke-linecap="round"/>
+    <circle cx="22" cy="79" r="7.5" fill="${b}"/>
   </svg>`;
 }

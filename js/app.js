@@ -628,7 +628,6 @@
     const im = impact();
     const used = swapsThisYear();
     const bars = [
-      ['Ruilen', im.done, 10, '#163D2E', String(im.done)],
       ['Uren', im.hours, 20, '#C9571E', nl(im.hours, 0)],
       ['Buren', im.people, 10, '#8FA83A', String(im.people)],
       ['Bespaard', im.saved, 500, '#E58AC6', '€' + nl(im.saved, 0)],
