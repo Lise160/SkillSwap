@@ -25,6 +25,7 @@ Alle gegevens worden alleen in je eigen browser opgeslagen (localStorage). De ge
 | "Loopafstand" (tot 3 km) en "Fietsafstand" (tot 8 km), sorteren op Dichtbij | Ecologisch: kleine zoekradius = milieuwinst |
 | Filters: dienst, minimale score, afstand, gecheckt, opleiding | Fysiek product (filteren) |
 | Skills laten checken (vinkje, met uitleg wat er gecheckt is) + beoordelingen na elke ruil |
+| Ontdek-pagina: iedereen bekijken, zoeken op naam, wijk of dienst | Rondkijken zonder dat het een match hoeft te zijn |
 | 42 diensten in 8 groepen, 12 voorbeeldgebruikers | Breed aanbod voor de doelgroep |
 | Chat waarin voorbeeldgebruikers onderhandelen bij een scheve ruil of een andere dag voorstellen | Eerlijke ruil (tijd en moeite) | Vertrouwen (sociaal-cultureel), uitgebreid product |
 | Melden van een profiel, klantenservice | Digital Services Act, herhalingsaankopen via vertrouwen |

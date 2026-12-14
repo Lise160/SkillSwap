@@ -23,6 +23,7 @@
       chats: {},
       unread: {},
       notifications: [],
+      ontdek: { q: '', group: null, sort: 'dichtbij' },
       filters: { cat: null, minRating: 0, maxKm: 10, verifiedOnly: false, eduOnly: false },
       homeTab: 'voor',
       swapsTab: 'lopend',
@@ -167,6 +168,7 @@
   function nav(active) {
     const items = [
       ['home', 'Home', '#/home', 0],
+      ['search', 'Ontdek', '#/ontdek', 0],
       ['swap', 'Ruilen', '#/swaps', state.swaps.filter((s) => s.status === 'gepland').length],
       ['chat', 'Berichten', '#/chats', unreadTotal()],
       ['user', 'Profiel', '#/profile', 0],
@@ -360,8 +362,51 @@
         ${list.length ? `<button class="check-explain" data-action="about-check"><span class="vf">${icon('check', 11)}</span> = skill gecheckt door SkillSwap. Wat houdt dat in?</button>` : ''}
         ${list.length ? list.map((x, i) => matchCard(x, i === 0)).join('') : `
           <div class="empty">${icon('search', 36)}<p>Geen matches met deze filters.</p><button class="btn dark sm" data-action="reset-filters">Wis filters</button></div>`}
+        <a class="all-link" href="#/ontdek"><span>${icon('search', 18)}</span><div><b>Bekijk iedereen</b><small>${USERS.length} mensen in en rond Arnhem, ook als ze (nog) geen match zijn</small></div>${icon('arrow', 18)}</a>
       </div>
     `, { navActive: 'home' });
+  }
+
+  // Ontdek: iedereen die beschikbaar is, ook mensen die geen match zijn
+  function viewOntdek() {
+    const o = state.ontdek = state.ontdek || { q: '', group: null, sort: 'dichtbij' };
+    let list = USERS.map((u) => ({ u, m: matchInfo(u) }))
+      .filter(({ u }) => !o.group || u.offers.some((k) => cat(k).group === o.group));
+    if (o.sort === 'top') list.sort((a, b) => b.u.rating - a.u.rating);
+    else if (o.sort === 'az') list.sort((a, b) => a.u.name.localeCompare(b.u.name));
+    else list.sort((a, b) => a.m.km - b.m.km);
+    const card = ({ u, m }) => {
+      const search = [u.name, u.wijk, ...u.offers.map((k) => cat(k).label)].join(' ').toLowerCase();
+      return `<a class="person" href="#/user/${u.id}" data-search="${esc(search)}">
+        <div class="person-top" style="--c:${u.avatar.bg}">${avatar(u, 92, true)}
+          ${m.get.length || m.give.length ? `<span class="person-match">${m.score}%</span>` : ''}</div>
+        <div class="person-body">
+          <b>${esc(u.name)}, ${u.age}${u.verified.length ? ` <span class="vf">${icon('check', 10)}</span>` : ''}</b>
+          <span class="muted sm">${icon('pin', 11)} ${esc(u.wijk)} · ${fmtKm(m.km)}</span>
+          <span class="person-rating">${starIcon(12, true)} ${nl(u.rating)}</span>
+          <div class="person-skills">${u.offers.slice(0, 3).map((k) => `<span class="mini" style="--c:${cat(k).color}">${icon(k, 11)}${esc(cat(k).label)}</span>`).join('')}${u.offers.length > 3 ? `<span class="mini more">+${u.offers.length - 3}</span>` : ''}</div>
+        </div></a>`;
+    };
+    return screen(`
+      ${header({ title: 'Ontdek', right: bellBtn() })}
+      <div class="pad">
+        <h1 class="hello sm">Wie wonen er <em>bij jou in de buurt?</em></h1>
+        <p class="sub">Kijk rustig rond. Hier staat iedereen, ook mensen die (nog) niet bij jouw skills passen.</p>
+        <label class="search">${icon('search', 18)}<input id="ontdekSearch" type="search" placeholder="Zoek op naam, wijk of dienst" value="${esc(o.q)}" autocomplete="off"></label>
+        <div class="chips scroll">${chip('Alle diensten', { active: !o.group, action: 'o-group', attrs: 'data-v=""' })}${Object.keys(GROUPS).map((g) => chip(GROUPS[g], { active: o.group === g, action: 'o-group', attrs: `data-v="${g}"` })).join('')}</div>
+        <div class="section-title"><h2>${list.length} mensen</h2>
+          <span class="sort">${[['dichtbij', 'Dichtbij'], ['top', 'Beste reviews'], ['az', 'A–Z']].map(([v, l]) => `<button class="${o.sort === v ? 'on' : ''}" data-action="o-sort" data-v="${v}">${l}</button>`).join('')}</span></div>
+        <div class="people">${list.map(card).join('')}</div>
+        <div class="empty" id="ontdekEmpty" hidden>${icon('search', 36)}<p>Niemand gevonden. Probeer een ander woord.</p></div>
+      </div>
+    `, { navActive: 'search' });
+  }
+  function filterOntdek() {
+    const q = (state.ontdek.q || '').toLowerCase().trim();
+    let n = 0;
+    document.querySelectorAll('.person').forEach((el) => { const show = !q || el.dataset.search.includes(q); el.hidden = !show; if (show) n++; });
+    const h = document.querySelector('.section-title h2'); if (h) h.textContent = `${n} mensen`;
+    const e = document.getElementById('ontdekEmpty'); if (e) e.hidden = n > 0;
   }
 
   function viewUser(id) {
@@ -371,7 +416,7 @@
     const c = cat(m.get[0] || u.offers[0]);
     const via = m.circle ? userById(m.circle.via) : null;
     return `<div class="screen" id="screen">
-      ${header({ left: backBtn('#/home'), title: 'Profiel', right: `<button class="iconbtn" data-action="open-report" data-id="${u.id}" aria-label="Melden">${icon('flag', 16)}</button>` })}
+      ${header({ left: backBtn(backTo), title: 'Profiel', right: `<button class="iconbtn" data-action="open-report" data-id="${u.id}" aria-label="Melden">${icon('flag', 16)}</button>` })}
       <div class="pad">
         <div class="hero" style="--c:${c.color}">
           <div class="hero-illu">${avatar(u, 250, true)}</div>
@@ -1113,6 +1158,8 @@
     'home-tab': (el) => { state.homeTab = el.dataset.v; save(); rerender(); },
     'quick-cat': (el) => { state.filters.cat = state.filters.cat === el.dataset.v ? null : el.dataset.v; save(); rerender(); },
     'open-filter': () => filterSheet(),
+    'o-group': (el) => { state.ontdek.group = el.dataset.v || null; save(); rerender(); },
+    'o-sort': (el) => { state.ontdek.sort = el.dataset.v; save(); rerender(); },
     'quick-reply': (el) => { if (!typing[el.dataset.id]) sendChat(el.dataset.id, el.dataset.v); },
     'about-check': (el) => checkSheet(el.dataset.id ? userById(el.dataset.id) : null),
     'f-cat': (el) => { state.filters.cat = el.dataset.v || null; save(); filterSheet(); },
@@ -1225,6 +1272,7 @@
 
   document.addEventListener('input', (e) => {
     const el = e.target;
+    if (el.id === 'ontdekSearch') { state.ontdek.q = el.value; save(); filterOntdek(); return; }
     const model = el.dataset && el.dataset.model;
     if (!model) return;
     const [root, key] = model.split('.');
@@ -1282,6 +1330,7 @@
     }
     const views = {
       home: viewHome,
+      ontdek: viewOntdek,
       user: () => viewUser(arg),
       propose: () => viewPropose(arg),
       swaps: viewSwaps,
@@ -1291,8 +1340,11 @@
       notifications: viewNotifications,
     };
     if (!views[page]) { if (location.hash !== '#/home') location.hash = '#/home'; return render(viewHome()); }
+    if (page === 'home' || page === 'ontdek') backTo = `#/${page}`;
     render(views[page](), keepScroll);
+    if (page === 'ontdek') filterOntdek();
   }
+  let backTo = '#/home';   // waar de terugknop op een profiel naartoe gaat
   function rerender() { route(true); }
 
   window.addEventListener('hashchange', () => route(false));
